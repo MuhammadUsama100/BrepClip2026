@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BRepCLIP | Contrastive Multimodal Pretraining on BRep Primitives</title>
+    <meta
+      name="description"
+      content="BRepCLIP aligns native BRep CAD geometry with text and image embeddings through contrastive multimodal pretraining."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0,0"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top">
+        <img src="assets/brepclip-logo.svg" alt="" aria-hidden="true" />
+        <span>BRepCLIP</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#overview">Overview</a>
+        <a href="#contributions">Contributions</a>
+        <a href="#architecture">Pipeline</a>
+        <a href="#results">Experiment</a>
+        <a href="#applications">Applications</a>
+        <a href="#citation">Citation</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false">
+        Dark
+      </button>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-bg-animation" aria-hidden="true">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <span class="bg-token cad-bg">BRep</span>
+          <span class="bg-token text-bg">Text</span>
+          <span class="bg-token image-bg">Image</span>
+          <span class="bg-node node-one"></span>
+          <span class="bg-node node-two"></span>
+          <span class="bg-node node-three"></span>
+          <span class="bg-node node-four"></span>
+          <svg viewBox="0 0 1200 620" preserveAspectRatio="none">
+            <path d="M120 420 C320 260 470 230 610 310 C760 395 910 320 1080 185" />
+            <path d="M170 150 C365 235 485 315 610 310 C760 300 850 370 1030 455" />
+            <path d="M245 500 C410 470 515 395 610 310 C705 220 835 155 1020 120" />
+          </svg>
+        </div>
+        <h1>BRepCLIP</h1>
+        <p class="subtitle">Contrastive Multimodal Pretraining on BRep Primitives for CAD Understanding</p>
+        <div class="authors">
+          <a href="https://muhammadusama100.github.io/MUsama/" target="_blank" rel="noreferrer">Muhammad Usama</a>
+          <span>,</span>
+          <a href="https://av.dfki.de/members/stricker/" target="_blank" rel="noreferrer">Didier Stricker</a>
+          <span>,</span>
+          <a href="https://mdsadilkhan.onrender.com/" target="_blank" rel="noreferrer">Mohammad Sadil Khan*</a>
+          <span>,</span>
+          <a href="https://scholar.google.com/" target="_blank" rel="noreferrer">Muhammad Zeshan Afzal*</a>
+        </div>
+        <p class="affiliations">
+          DFKI Kaiserslautern · RPTU Kaiserslautern-Landau · MindGarage
+        </p>
+        <p class="author-note">* Equal contributing supervisors</p>
+
+        <div class="resource-links" aria-label="Project resources">
+          <a href="https://arxiv.org/abs/2606.05515" target="_blank" rel="noreferrer" data-tooltip="View on arXiv">
+            <span class="material-symbols-rounded" aria-hidden="true">description</span>
+            arXiv
+          </a>
+          <a href="#" data-tooltip="Coming soon">
+            <span class="material-symbols-rounded" aria-hidden="true">code</span>
+            GitHub
+          </a>
+          <a href="#" data-tooltip="Coming soon">
+            <span class="material-symbols-rounded" aria-hidden="true">deployed_code</span>
+            Hugging Face Models
+          </a>
+        </div>
+
+        <div class="contrastive-banner" aria-label="Animated contrastive alignment diagram">
+          <svg class="banner-lines" viewBox="0 0 1000 260" aria-hidden="true">
+            <path class="align-path path-cad" d="M180 130 C300 58 390 58 500 130" />
+            <path class="align-path path-text" d="M820 62 C690 62 610 78 500 130" />
+            <path class="align-path path-image" d="M820 198 C690 198 610 182 500 130" />
+          </svg>
+          <div class="banner-node cad-node">
+            <span>BRep Geometry</span>
+            <strong>Face + Edge Tokens</strong>
+          </div>
+          <div class="banner-node text-node">
+            <span>Text</span>
+            <strong>CLIP caption embedding</strong>
+          </div>
+          <div class="banner-node image-node">
+            <span>Image</span>
+            <strong>Multi-view embedding</strong>
+          </div>
+          <div class="banner-core">
+            <span>Shared Contrastive Space</span>
+          </div>
+          <i class="flow-dot dot-cad"></i>
+          <i class="flow-dot dot-text"></i>
+          <i class="flow-dot dot-image"></i>
+          <div class="banner-loss">
+            <span>pull matched pairs together</span>
+            <span>push in-batch negatives apart</span>
+          </div>
+        </div>
+
+      </section>
+
+      <section id="overview" class="section">
+        <p class="section-kicker">Overview</p>
+        <h2>Native CAD structure as the substrate for multimodal understanding.</h2>
+        <p class="section-copy">
+          Point clouds discard analytic surface types,
+          curve primitives, and
+          topology. BRepCLIP keeps faces and edges as
+          first-class CAD entities, tokenizes them with separate face and edge vocabularies, and
+          trains a transformer encoder for open-vocabulary CAD retrieval
+          and evaluation.
+        </p>
+        <div class="hero-stats">
+          <article><strong>400K</strong><span>ABC training CAD models</span></article>
+          <article><strong>3</strong><span>retrieval benchmarks</span></article>
+          <article><strong>39</strong><span>FabWave zero-shot classes</span></article>
+          <article><strong>15K</strong><span>generation-evaluation samples</span></article>
+        </div>
+      </section>
+
+      <section id="contributions" class="section contributions-section">
+        <p class="section-kicker">Core Contributions</p>
+        <h2>What BRepCLIP Brings</h2>
+        <p class="section-copy">
+          Native BRep contrastive pretraining for CAD retrieval, classification, and generation evaluation.
+        </p>
+        <div class="dreamcad-contrib-grid">
+          <article class="dreamcad-contrib-card">
+            <h3>BRep-native pretraining</h3>
+            <p>
+              The first contrastive framework operating directly on BRep primitives, aligning CAD geometry with language and image modalities.
+            </p>
+            <a href="#architecture" aria-label="View BRepCLIP architecture">
+              <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+          <article class="dreamcad-contrib-card featured">
+            <h3>Hybrid dual-dVAE</h3>
+            <p>
+              Separate discrete tokenizers for face and edge geometry preserve the different structures of surfaces and curves.
+            </p>
+            <a href="#architecture" aria-label="View hybrid dual-dVAE stage">
+              <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+          <article class="dreamcad-contrib-card">
+            <h3>State-of-the-art results</h3>
+            <p>
+              Improves text-to-CAD retrieval and zero-shot CAD classification over point-based and multimodal baselines.
+            </p>
+            <a href="#results" aria-label="View quantitative results">
+              <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+          <article class="dreamcad-contrib-card">
+            <h3>BRepCLIP-Score</h3>
+            <p>
+              A CAD-aware similarity metric for generation evaluation, validated against human and GPT judgments.
+            </p>
+            <a href="#score" aria-label="View BRepCLIP-Score section">
+              <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            </a>
+          </article>
+        </div>
+      </section>
+
+      <section id="architecture" class="section architecture-section">
+        <p class="section-kicker">Architecture</p>
+        <h2>BRepCLIP Architecture</h2>
+
+        <div class="architecture-stages">
+          <article class="architecture-stage">
+            <div class="architecture-stage-copy">
+              <span>Stage 1</span>
+              <h3>Hybrid dual-dVAE tokenization</h3>
+              <p>
+                Face and edge point sets are encoded independently with separate discrete VAEs,
+                producing compact primitive tokens for surfaces and curves.
+              </p>
+            </div>
+            <figure class="architecture-figure">
+              <img src="assets/arxiv-stage1.png" alt="Hybrid dual-dVAE tokenization for face and edge primitives" />
+            </figure>
+          </article>
+
+          <article class="architecture-stage">
+            <div class="architecture-stage-copy">
+              <span>Stage 2</span>
+              <h3>BRepCLIP contrastive alignment</h3>
+              <p>
+                Frozen tokenizers feed a transformer BRep encoder, then the global CAD embedding is
+                aligned with CLIP text and image embeddings through contrastive training.
+              </p>
+            </div>
+            <figure class="architecture-figure">
+              <img src="assets/arxiv-stage2.png" alt="BRepCLIP architecture aligning BRep, text, and image embeddings" />
+            </figure>
+          </article>
+        </div>
+      </section>
+
+      <section id="applications" class="section applications-section">
+        <p class="section-kicker">Applications</p>
+        <h2>One embedding space, three CAD workflows.</h2>
+        <p class="section-copy">
+          BRepCLIP is trained as a representation model, but its embedding can be used directly in
+          practical CAD workflows: retrieval,
+          classification, and
+          generation evaluation.
+        </p>
+
+        <div class="application-slides">
+          <article class="application-slide">
+            <div class="slide-index">01</div>
+            <div>
+              <h3>Text-to-CAD Retrieval</h3>
+              <p>
+                Engineers describe a target part in natural language. BRepCLIP embeds the
+                text query and ranks
+                native CAD models by cosine similarity in the shared embedding space.
+              </p>
+              <ul>
+                <li>Preserves hole count, fillets, chamfers, and surface type cues.</li>
+                <li>Works on unseen galleries such as CADParser and Automate.</li>
+                <li>Improves <span class="metric-highlight">Top-1 retrieval</span> over OpenShape on all evaluated datasets.</li>
+              </ul>
+              <div class="experiment-panel">
+                <span>Experiment</span>
+                <p>
+                  Train on <span class="metric-highlight">400K ABC samples</span> from CADCap-1M, then evaluate text queries against full
+                  CAD galleries: <span class="metric-highlight">91K ABC</span>, <span class="metric-highlight">40K CADParser</span>, and <span class="metric-highlight">65K Automate</span> models.
+                </p>
+                <div class="experiment-metrics">
+                  <strong>8.59 ABC Top-1</strong>
+                  <strong>5.00 CADParser Top-1</strong>
+                  <strong>9.42 Automate Top-1</strong>
+                </div>
+              </div>
+            </div>
+            <div class="mini-flow" aria-hidden="true">
+              <span>Text prompt</span>
+              <i></i>
+              <span>BRep gallery</span>
+              <i></i>
+              <span>Ranked CAD</span>
+            </div>
+          </article>
+
+          <article class="application-slide">
+            <div class="slide-index">02</div>
+            <div>
+              <h3>Zero-Shot CAD Classification</h3>
+              <p>
+                Without fine-tuning, BRepCLIP matches each CAD embedding against
+                class-level text descriptors, making category prediction possible for new engineering repositories.
+              </p>
+              <ul>
+                <li>Transfers from ABC training to FabWave classes.</li>
+                <li>Uses text labels as the classifier, not a task-specific head.</li>
+                <li>Reaches <span class="metric-highlight">38.62 Top-1</span> and <span class="metric-highlight">86.71 Top-10</span> on FabWave.</li>
+              </ul>
+              <div class="experiment-panel">
+                <span>Experiment</span>
+                <p>
+                  Evaluate on FabWave after filtering invalid assets, using
+                  <span class="metric-highlight">4,378 CAD models</span> across <span class="metric-highlight">39 engineering categories</span>.
+                  No FabWave samples are used during training.
+                </p>
+                <div class="experiment-metrics">
+                  <strong>38.62 Top-1</strong>
+                  <strong>70.28 Top-5</strong>
+                  <strong>86.71 Top-10</strong>
+                </div>
+              </div>
+            </div>
+            <div class="class-pills" aria-hidden="true">
+              <span>pipe fittings</span>
+              <span>washers</span>
+              <span>shaft collar</span>
+              <span>machine key</span>
+            </div>
+          </article>
+
+          <article class="application-slide">
+            <div class="slide-index">03</div>
+            <div>
+              <h3>CAD Generation Evaluation</h3>
+              <p>
+                BRepCLIP-Score compares a generated CAD model with its input prompt using the learned
+                geometry-language space, so small but important engineering mistakes are penalized.
+              </p>
+              <ul>
+                <li>Detects wrong hole counts, wrong primitive type, and mismatched topology.</li>
+                <li>Correlates better with human and GPT judgments than CLIP score.</li>
+                <li>Provides a CAD-aware alternative to image-only and point-distance metrics.</li>
+              </ul>
+            </div>
+            <div class="generation-benchmark-card" aria-label="CAD generation benchmark results">
+              <span>Benchmark</span>
+              <h4><span class="metric-highlight">15K</span> ABC generations</h4>
+              <div class="benchmark-list">
+                <div>
+                  <strong>Ground Truth</strong>
+                  <span>0.61</span>
+                </div>
+                <div>
+                  <strong>CADFusion</strong>
+                  <span>0.35</span>
+                </div>
+                <div>
+                  <strong>Text2CQ (Q3B)</strong>
+                  <span>0.31</span>
+                </div>
+              </div>
+              <p>Higher <span class="text-highlight">BRepCLIP-Score</span> indicates stronger prompt-to-BRep alignment.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="results" class="section results-section">
+        <p class="section-kicker">Experiment</p>
+        <h2>Quantitative results</h2>
+        <p class="section-copy">
+          BRepCLIP is evaluated across text-to-CAD retrieval,
+          zero-shot CAD classification, and
+          CAD generation evaluation. Retrieval CD is scaled by <span class="metric-highlight">10<sup>3</sup></span>.
+        </p>
+
+        <div class="result-tabs" role="tablist" aria-label="Quantitative result tables">
+          <button class="tab-button active" type="button" role="tab" aria-selected="true" data-tab="retrieval">
+            Retrieval
+          </button>
+          <button class="tab-button" type="button" role="tab" aria-selected="false" data-tab="zeroshot">
+            Zero-shot
+          </button>
+        </div>
+
+        <article class="result-block tab-panel active" data-panel="retrieval">
+          <h3>Text-to-CAD Retrieval</h3>
+          <p>
+            Given a text query, models retrieve the matching CAD object from a full gallery using
+            cosine similarity in the shared embedding space.
+          </p>
+          <div class="dataset-tabs" role="tablist" aria-label="Retrieval datasets">
+            <button class="dataset-button active" type="button" role="tab" aria-selected="true" data-dataset="abc">ABC</button>
+            <button class="dataset-button" type="button" role="tab" aria-selected="false" data-dataset="cadparser">CADParser</button>
+            <button class="dataset-button" type="button" role="tab" aria-selected="false" data-dataset="automate">Automate</button>
+          </div>
+
+          <div class="retrieval-panel active" data-retrieval-panel="abc">
+            <div class="table-wrap">
+              <table>
+                <caption>ABC</caption>
+                <thead>
+                  <tr>
+                    <th>Method</th>
+                    <th>Top-1</th>
+                    <th>Top-5</th>
+                    <th>Top-10</th>
+                    <th>Top-20</th>
+                    <th>CD ↓</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Point-BERT</td><td>2.60</td><td>9.36</td><td>15.80</td><td>22.72</td><td>61.56</td></tr>
+                  <tr><td>PointNet</td><td>3.31</td><td>12.07</td><td>19.38</td><td>29.60</td><td>62.27</td></tr>
+                  <tr><td>PointMLP</td><td>0.90</td><td>3.50</td><td>6.00</td><td>9.50</td><td>68.43</td></tr>
+                  <tr><td>BRepEncoder</td><td>4.30</td><td>16.30</td><td>24.70</td><td>33.90</td><td>61.11</td></tr>
+                  <tr><td>MixCon3D</td><td>1.20</td><td>2.10</td><td>4.20</td><td>8.12</td><td>74.18</td></tr>
+                  <tr><td>ULIP</td><td>2.30</td><td>4.00</td><td>7.40</td><td>12.20</td><td>63.48</td></tr>
+                  <tr><td>OpenShape</td><td>6.12</td><td>18.17</td><td>24.88</td><td>34.36</td><td>71.63</td></tr>
+                  <tr class="ours"><td>BRepCLIP</td><td>8.59</td><td>24.52</td><td>35.08</td><td>47.89</td><td>58.16</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="retrieval-panel" data-retrieval-panel="cadparser" hidden>
+            <div class="table-wrap">
+              <table>
+                <caption>CADParser</caption>
+                <thead>
+                  <tr>
+                    <th>Method</th>
+                    <th>Top-1</th>
+                    <th>Top-5</th>
+                    <th>Top-10</th>
+                    <th>Top-20</th>
+                    <th>CD ↓</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Point-BERT</td><td>1.10</td><td>4.40</td><td>7.00</td><td>10.90</td><td>45.12</td></tr>
+                  <tr><td>PointNet</td><td>0.40</td><td>1.90</td><td>3.50</td><td>6.40</td><td>64.80</td></tr>
+                  <tr><td>PointMLP</td><td>1.10</td><td>3.70</td><td>6.70</td><td>9.30</td><td>54.55</td></tr>
+                  <tr><td>BRepEncoder</td><td>2.10</td><td>8.20</td><td>13.20</td><td>19.00</td><td>40.32</td></tr>
+                  <tr><td>MixCon3D</td><td>0.19</td><td>1.74</td><td>2.33</td><td>5.12</td><td>69.83</td></tr>
+                  <tr><td>ULIP</td><td>0.70</td><td>2.90</td><td>4.60</td><td>7.10</td><td>67.33</td></tr>
+                  <tr><td>OpenShape</td><td>4.10</td><td>13.40</td><td>19.70</td><td>29.30</td><td>43.33</td></tr>
+                  <tr class="ours"><td>BRepCLIP</td><td>5.00</td><td>15.08</td><td>22.12</td><td>30.60</td><td>35.28</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="retrieval-panel" data-retrieval-panel="automate" hidden>
+            <div class="table-wrap">
+              <table>
+                <caption>Automate</caption>
+                <thead>
+                  <tr>
+                    <th>Method</th>
+                    <th>Top-1</th>
+                    <th>Top-5</th>
+                    <th>Top-10</th>
+                    <th>Top-20</th>
+                    <th>CD ↓</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Point-BERT</td><td>0.91</td><td>3.55</td><td>6.04</td><td>9.64</td><td>71.58</td></tr>
+                  <tr><td>PointNet</td><td>3.33</td><td>10.72</td><td>16.41</td><td>23.96</td><td>68.13</td></tr>
+                  <tr><td>PointMLP</td><td>1.02</td><td>3.79</td><td>6.39</td><td>10.20</td><td>75.51</td></tr>
+                  <tr><td>BRepEncoder</td><td>4.82</td><td>14.30</td><td>21.06</td><td>29.55</td><td>68.48</td></tr>
+                  <tr><td>MixCon3D</td><td>0.18</td><td>2.33</td><td>3.88</td><td>6.54</td><td>94.15</td></tr>
+                  <tr><td>ULIP</td><td>0.92</td><td>3.11</td><td>5.06</td><td>7.95</td><td>91.41</td></tr>
+                  <tr><td>OpenShape</td><td>7.60</td><td>19.86</td><td>27.58</td><td>36.45</td><td>79.82</td></tr>
+                  <tr class="ours"><td>BRepCLIP</td><td>9.42</td><td>24.18</td><td>32.86</td><td>42.83</td><td>60.32</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+
+        <article class="result-block tab-panel" data-panel="zeroshot" hidden>
+          <h3>Zero-Shot Classification on FabWave</h3>
+          <p>
+            CAD embeddings are matched directly to class-level text descriptors without fine-tuning.
+          </p>
+          <div class="table-wrap narrow-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Top-1</th>
+                  <th>Top-5</th>
+                  <th>Top-10</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Point-BERT</td><td>17.34</td><td>40.21</td><td>56.04</td></tr>
+                <tr><td>PointNet</td><td>15.74</td><td>38.78</td><td>54.37</td></tr>
+                <tr><td>PointMLP</td><td>18.80</td><td>41.00</td><td>59.02</td></tr>
+                <tr><td>BRepEncoder</td><td>21.81</td><td>43.40</td><td>60.74</td></tr>
+                <tr><td>ULIP</td><td>21.65</td><td>47.28</td><td>60.62</td></tr>
+                <tr><td>MixCon3D</td><td>34.10</td><td>63.93</td><td>78.18</td></tr>
+                <tr><td>OpenShape</td><td>33.58</td><td>68.73</td><td>81.73</td></tr>
+                <tr class="ours"><td>BRepCLIP</td><td>38.62</td><td>70.28</td><td>86.71</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+      </section>
+
+      <section id="qualitative" class="section qualitative-section">
+        <p class="section-kicker">Experiment</p>
+        <h2>Qualitative results</h2>
+        <p class="section-copy">
+          Visual examples from the arXiv paper showing retrieval behavior, zero-shot classification,
+          and BRepCLIP-Score sensitivity.
+        </p>
+
+        <div class="qualitative-tabs" role="tablist" aria-label="Qualitative result figures">
+          <button class="qualitative-button active" type="button" role="tab" aria-selected="true" data-qualitative-tab="retrieval">
+            Retrieval
+          </button>
+          <button class="qualitative-button" type="button" role="tab" aria-selected="false" data-qualitative-tab="classification">
+            Classification
+          </button>
+          <button class="qualitative-button" type="button" role="tab" aria-selected="false" data-qualitative-tab="score">
+            BRepCLIP-Score
+          </button>
+        </div>
+
+        <article class="qualitative-panel active" data-qualitative-panel="retrieval">
+          <figure class="qualitative-figure">
+            <img
+              src="assets/qualitative-retrieval.png"
+              alt="Figure 11 qualitative text-to-CAD retrieval examples from the BRepCLIP arXiv paper"
+            />
+            <figcaption>
+              Figure 11: qualitative text-to-CAD retrieval examples from the arXiv paper.
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="qualitative-panel" data-qualitative-panel="classification" hidden>
+          <figure class="qualitative-figure">
+            <img
+              src="assets/qualitative-classification.png"
+              alt="Figure 13 qualitative zero-shot CAD classification examples from the BRepCLIP arXiv paper"
+            />
+            <figcaption>
+              Figure 13: qualitative zero-shot classification examples from the arXiv paper.
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="qualitative-panel" data-qualitative-panel="score" hidden>
+          <figure class="qualitative-figure">
+            <img
+              src="assets/qualitative-brepclip-score.png"
+              alt="Figure 12 qualitative BRepCLIP-Score examples from the BRepCLIP arXiv paper"
+            />
+            <figcaption>
+              Figure 12: qualitative BRepCLIP-Score examples from the arXiv paper.
+            </figcaption>
+          </figure>
+        </article>
+      </section>
+
+      <section id="score" class="section section-soft">
+        <p class="section-kicker">Evaluation</p>
+        <h2>BRepCLIP-Score</h2>
+        <p class="section-copy">
+          BRepCLIP-Score evaluates whether generated CAD geometry matches a text prompt using the
+          learned BRep embedding, making the metric sensitive to
+          topology, hole counts,
+          surface types, and edge structure.
+        </p>
+        <div class="score-method-grid">
+          <article>
+            <span>CD</span>
+            <h3>Geometry distance</h3>
+            <p>
+              Chamfer Distance is computed between point samples from the generated CAD model and
+              the target CAD geometry. Lower values indicate closer global shape reconstruction.
+            </p>
+          </article>
+          <article>
+            <span>CLIP Score</span>
+            <h3>Image-text similarity</h3>
+            <p>
+              We render multiview images of each generated CAD model and compare them with the
+              prompt using CLIP image and text embeddings. This captures visual alignment, but not
+              native BRep structure.
+            </p>
+          </article>
+          <article>
+            <span>BRepCLIP Score</span>
+            <h3>Prompt-to-BRep similarity</h3>
+            <p>
+              The prompt embedding is compared directly with the generated CAD model's BRep embedding
+              using cosine similarity, so errors in holes, surfaces, edges, and topology affect the score.
+            </p>
+          </article>
+          <article>
+            <span>Human / GPT Eval</span>
+            <h3>Semantic faithfulness</h3>
+            <p>
+              Five CAD designers and GPT-based evaluators score multiview renderings from 0 to 10
+              based on how faithfully each generated CAD model matches the input caption.
+            </p>
+          </article>
+        </div>
+        <div class="score-visuals">
+          <figure class="explained-figure">
+            <img src="assets/BrepScore.png" alt="BRepCLIP-Score examples comparing correct and incorrect CAD generations" />
+            <figcaption>
+              <strong>Qualitative score examples.</strong>
+              Each generated CAD model is paired with a text prompt. BRepCLIP embeds the prompt and
+              the generated BRep model, then reports cosine similarity. Prompt-faithful generations
+              receive higher scores, while models with wrong hole counts, wrong primitive type, or
+              mismatched topology receive lower scores.
+            </figcaption>
+          </figure>
+          <figure class="explained-figure">
+            <img src="assets/ClipScoreAnalysis.png" alt="Score analysis comparing CLIP, LongCLIP, and BRepCLIP sensitivity" />
+            <figcaption>
+              <strong>Prompt-corruption sensitivity test.</strong>
+              We sample 10K CAD models and score each model with three captions: the original caption,
+              a mildly corrupted caption, and a fully mismatched caption. BRepCLIP-Score drops much
+              more sharply under semantic corruption, showing stronger sensitivity to CAD-specific
+              geometric errors than image-only CLIP metrics.
+            </figcaption>
+          </figure>
+        </div>
+        <article class="result-block score-benchmark">
+          <h3>Benchmark</h3>
+          <p>
+            BRepCLIP-Score is compared against CD, CLIP score, human ratings, and GPT ratings on
+            generated CAD outputs from recent text-to-CAD methods.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>CD ↓</th>
+                  <th>CLIP Score ↑</th>
+                  <th>Human Score ↑</th>
+                  <th>GPT Score ↑</th>
+                  <th>BRepCLIP Score ↑</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="ours"><td>Ground Truth</td><td>-</td><td>0.37</td><td>9.7</td><td>9.8</td><td>0.61</td></tr>
+                <tr><td>DeepCAD</td><td>86.54</td><td>0.24</td><td>2.2</td><td>2.4</td><td>0.15</td></tr>
+                <tr><td>Text2CAD</td><td>86.54</td><td>0.26</td><td>3.6</td><td>3.5</td><td>0.16</td></tr>
+                <tr><td>CADRille</td><td>155.80</td><td>0.26</td><td>3.5</td><td>3.7</td><td>0.16</td></tr>
+                <tr><td>Text2CQ (Q3B)</td><td>68.15</td><td>0.33</td><td>5.0</td><td>4.9</td><td>0.31</td></tr>
+                <tr><td>Text2CQ (GL)</td><td>71.27</td><td>0.32</td><td>4.6</td><td>4.5</td><td>0.25</td></tr>
+                <tr><td>Text2CQ (CG)</td><td>77.91</td><td>0.31</td><td>4.1</td><td>3.9</td><td>0.22</td></tr>
+                <tr><td>CADFusion</td><td>56.36</td><td>0.29</td><td>5.5</td><td>5.8</td><td>0.35</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section id="citation" class="section citation-section">
+        <p class="section-kicker">Citation</p>
+        <h2>BibTeX</h2>
+        <p class="section-copy">
+          If you find BRepCLIP useful, please cite the arXiv paper.
+        </p>
+        <div class="bibtex-card">
+          <button class="copy-bibtex" type="button" data-copy-target="bibtex-entry">
+            <span class="material-symbols-rounded" aria-hidden="true">content_copy</span>
+            Copy
+          </button>
+          <pre><code id="bibtex-entry">@misc{usama2026brepclipcontrastivemultimodalpretraining,
+      title={BRepCLIP: Contrastive Multimodal Pretraining on BRep Primitives for CAD Understanding}, 
+      author={Muhammad Usama and Didier Stricker and Mohammad Sadil Khan and Muhammad Zeshan Afzal},
+      year={2026},
+      eprint={2606.05515},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2606.05515}, 
+}</code></pre>
+        </div>
+        <div class="related-work">
+          <h3>Related Work</h3>
+          <div class="related-links">
+            <a href="https://muhammadusama100.github.io/NURBGen/" target="_blank" rel="noreferrer">NURBGen — AAAI 2026</a>
+            <a href="https://sankalpsinha-cmos.github.io/MARVEL/" target="_blank" rel="noreferrer">MARVEL-40M+ — CVPR 2025</a>
+            <a href="https://sadilkhan.github.io/text2cad-project/" target="_blank" rel="noreferrer">Text2CAD — NeurIPS 2024</a>
+            <a href="https://arxiv.org/abs/2605.19717" target="_blank" rel="noreferrer">Physics-in-the-Loop — IJCAI 2026</a>
+            <a href="https://sadilkhan.github.io/dreamcad2026/" target="_blank" rel="noreferrer">DreamCAD — arXiv 2026</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="contact" class="section contact-section">
+        <p class="section-kicker">Collaborators</p>
+        <h2>Contact and profiles</h2>
+        <p class="section-copy">
+          Author profile links follow the public project/profile pages used in related CAD generation
+          work.
+        </p>
+        <div class="contact-grid">
+          <article>
+            <h3>Muhammad Usama</h3>
+            <p>DFKI · RPTU Kaiserslautern-Landau · MindGarage</p>
+            <div class="contact-links">
+              <a href="https://muhammadusama100.github.io/MUsama/" target="_blank" rel="noreferrer">Website</a>
+              <a href="https://de.linkedin.com/in/muhammadusama100" target="_blank" rel="noreferrer">LinkedIn</a>
+              <a href="https://github.com/MuhammadUsama100" target="_blank" rel="noreferrer">GitHub</a>
+            </div>
+          </article>
+          <article>
+            <h3>Didier Stricker</h3>
+            <p>Scientific Director, DFKI Augmented Vision</p>
+            <div class="contact-links">
+              <a href="https://de.linkedin.com/in/didier-stricker-20520530" target="_blank" rel="noreferrer">LinkedIn</a>
+              <a href="https://av.dfki.de/members/stricker/" target="_blank" rel="noreferrer">Profile</a>
+            </div>
+          </article>
+          <article>
+            <h3>Mohammad Sadil Khan*</h3>
+            <p>Equal contributing supervisor · DFKI / RPTU</p>
+            <div class="contact-links">
+              <a href="https://mdsadilkhan.onrender.com/" target="_blank" rel="noreferrer">Website</a>
+              <a href="https://uk.linkedin.com/in/mohammad-sadil-khan-a96568170" target="_blank" rel="noreferrer">LinkedIn</a>
+              <a href="https://github.com/SadilKhan" target="_blank" rel="noreferrer">GitHub</a>
+            </div>
+          </article>
+          <article>
+            <h3>Muhammad Zeshan Afzal*</h3>
+            <p>Equal contributing supervisor · DFKI / MindGarage</p>
+            <div class="contact-links">
+              <a href="https://de.linkedin.com/in/muhammad-zeshan-afzal" target="_blank" rel="noreferrer">LinkedIn</a>
+              <a href="https://blog.mindgarage.de/team/" target="_blank" rel="noreferrer">MindGarage</a>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-credit">
+      © Developed by Mohammad Usama · All rights reserved
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="BRepCLIP logo">
+  <rect x="4" y="4" width="92" height="92" fill="#f8fafc" stroke="#b8b8b8" stroke-width="1.8"/>
+  <g stroke="#b8b8b8" stroke-width="1.8">
+    <path d="M22.4 4v92"/>
+    <path d="M40.8 4v92"/>
+    <path d="M59.2 4v92"/>
+    <path d="M77.6 4v92"/>
+    <path d="M4 22.4h92"/>
+    <path d="M4 40.8h92"/>
+    <path d="M4 59.2h92"/>
+    <path d="M4 77.6h92"/>
+  </g>
+  <g>
+    <path d="M4 4h18.4v18.4L4 4z" fill="#dbeafe"/>
+    <path d="M4 4l18.4 18.4H4V4z" fill="#cfebd1"/>
+    <path d="M22.4 22.4h18.4v18.4L22.4 22.4z" fill="#dbeafe"/>
+    <path d="M22.4 22.4l18.4 18.4H22.4V22.4z" fill="#cfebd1"/>
+    <path d="M40.8 40.8h18.4v18.4L40.8 40.8z" fill="#dbeafe"/>
+    <path d="M40.8 40.8l18.4 18.4H40.8V40.8z" fill="#cfebd1"/>
+    <path d="M59.2 59.2h18.4v18.4L59.2 59.2z" fill="#dbeafe"/>
+    <path d="M59.2 59.2l18.4 18.4H59.2V59.2z" fill="#cfebd1"/>
+    <path d="M77.6 77.6H96V96L77.6 77.6z" fill="#dbeafe"/>
+    <path d="M77.6 77.6L96 96H77.6V77.6z" fill="#cfebd1"/>
+  </g>
+</svg>
